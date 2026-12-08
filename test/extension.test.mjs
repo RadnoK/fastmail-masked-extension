@@ -58,7 +58,7 @@ async function openPopup(mode, seed, shot) {
   const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ url: "https://test.example/*" }))[0].id);
   const popup = await ctx.newPage();
   await popup.setViewportSize({ width: 340, height: 600 });
-  await popup.goto(`chrome-extension://${extId}/popup.html?tab=${tabId}`);
+  await popup.goto(`chrome-extension://${extId}/src/popup/popup.html?tab=${tabId}`);
   await popup.waitForSelector("#setup:not([hidden]), #site-loading[hidden]", { state: "attached" });
   if (shots && shot) await popup.screenshot({ path: `${shots}/popup-${shot}.png`, fullPage: true });
   return popup;
@@ -139,7 +139,7 @@ await p.close();
 await stub("ok");
 await page.fill("#e", "");
 await page.focus("#e");
-await sw.evaluate(async () => { const [t] = await chrome.tabs.query({ url: "https://test.example/*" }); await run(t, 0, true); });
+await sw.evaluate(async () => { const [t] = await chrome.tabs.query({ url: "https://test.example/*" }); await self.__test.createAndFill(t, { toast: true }); });
 const toastEmail = await page.inputValue("#e");
 assert.match(toastEmail, /^new\d+@fastmail\.com$/);
 assert.match(await page.textContent("[data-fme-toast]"), new RegExp(toastEmail.replace(".", "\\.")));

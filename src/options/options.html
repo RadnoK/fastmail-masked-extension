@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fastmail Masked Email · Settings</title>
+<link rel="stylesheet" href="../ui/theme.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <h1>Fastmail Masked Email</h1>
+  <p>Create a masked email for the current site and fill the focused field.</p>
+  <form id="form">
+    <label for="token">Fastmail API token</label>
+    <div class="row">
+      <input id="token" type="password" placeholder="fmu1-…" autocomplete="off" spellcheck="false" required>
+      <button id="save" class="primary">Save &amp; test</button>
+    </div>
+    <div id="status" role="status"></div>
+  </form>
+  <ol>
+    <li>In Fastmail go to <a href="https://app.fastmail.com/settings/security/tokens" target="_blank" rel="noopener">Settings → Privacy &amp; Security → API tokens</a>.</li>
+    <li>Create a token with only the <b>Masked Email</b> scope and paste it above.</li>
+    <li>On any site, focus an email field and click the extension icon or right-click → <i>Create Fastmail masked email</i>.</li>
+  </ol>
+  <footer>
+    <p>Your token is stored only in this browser and is sent only to <code>api.fastmail.com</code>. Nothing goes anywhere else. <a href="https://github.com/RadnoK/fastmail-masked-extension" target="_blank" rel="noopener">Check the source code on GitHub</a>.</p>
+    <p>This is an independent open-source project, not affiliated with or endorsed by <a href="https://www.fastmail.com" target="_blank" rel="noopener">Fastmail</a>.</p>
+  </footer>
+</main>
+<script type="module" src="options.js"></script>
+</body>
+</html>

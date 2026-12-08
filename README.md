@@ -57,8 +57,30 @@ This is an independent open-source project. It is not affiliated with, endorsed 
 
 ## Development
 
+```
+manifest.json
+icons/                 extension icons (icon.svg is the source)
+src/
+  background.js        service worker: right-click menu, popup messages, filling the page
+  fastmail.js          Fastmail Masked Email API (JMAP): session, create, list for a site
+  storage.js           token and last created address in chrome.storage.local
+  page.js              function injected into the page to fill the field and show a toast
+  popup/               toolbar popup
+  options/             settings page (API token)
+  ui/theme.css         colors and base styles shared by popup and settings
+test/                  Playwright test with a stubbed Fastmail API
+```
+
+Run the test:
+
 ```sh
 cd test && npm i && npx playwright install chromium && node extension.test.mjs ..
+```
+
+Build the release zip:
+
+```sh
+zip -r fastmail-masked-email.zip manifest.json icons src
 ```
 
 The test loads the extension in Chromium with a stubbed Fastmail API and checks the popup (site lookup, creating, filling, error states) and the right-click flow.

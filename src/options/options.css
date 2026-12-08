@@ -1,0 +1,14 @@
+body { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--page); font-size: 15px; line-height: 1.5; }
+main { width: 100%; max-width: 460px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+p { margin: 0 0 20px; color: var(--muted); }
+
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+.row { display: flex; gap: 8px; }
+#token { flex: 1; min-width: 0; padding: 10px 12px; font-family: ui-monospace, monospace; }
+#save { padding: 10px 16px; font-size: 14px; }
+#status { min-height: 1.5em; margin: 12px 0 0; font-size: 14px; }
+
+ol { margin: 20px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+footer { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+footer p { margin: 0 0 8px; }

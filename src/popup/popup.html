@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fastmail Masked Email</title>
+<link rel="stylesheet" href="../ui/theme.css">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <img src="../../icons/icon32.png" alt="">
+  <b>Masked Email</b>
+  <a href="#" id="settings">Settings</a>
+</header>
+
+<section id="setup" hidden>
+  <div class="note err">Add your Fastmail API token to get started.</div>
+  <div class="actions"><button class="primary" id="open-settings">Open settings</button></div>
+</section>
+
+<section id="site" hidden aria-live="polite">
+  <h2>In Fastmail for <span id="site-host"></span></h2>
+  <div class="meta row" id="site-loading"><span class="spinner" aria-hidden="true"></span> Checking Fastmail…</div>
+  <div class="meta" id="site-empty" hidden></div>
+  <ul class="list" id="site-list"></ul>
+  <button class="link" id="site-more" hidden></button>
+</section>
+
+<section id="last" hidden>
+  <h2>Last created</h2>
+  <ul class="list" id="last-list"></ul>
+</section>
+
+<div id="result-wrap" hidden><div class="note" id="result"></div></div>
+
+<section id="new" hidden>
+  <form id="form">
+    <label for="desc">New masked email · description</label>
+    <input id="desc" autocomplete="off" spellcheck="false">
+    <div class="for" id="for"></div>
+    <button class="primary" id="create"><span id="create-label">Create &amp; fill</span> <kbd>↵</kbd></button>
+  </form>
+  <div class="note err" id="error" role="alert" hidden></div>
+  <div class="actions" id="error-actions" hidden><button id="fix">Open settings</button></div>
+</section>
+
+<footer>Not affiliated with <a href="https://www.fastmail.com" target="_blank" rel="noopener">Fastmail</a>. Your token goes only to Fastmail · <a href="https://github.com/RadnoK/fastmail-masked-extension" target="_blank" rel="noopener">Source</a></footer>
+
+<script type="module" src="popup.js"></script>
+</body>
+</html>

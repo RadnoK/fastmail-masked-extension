@@ -1,3 +1,6 @@
+// Popup UI. Fastmail calls and filling the page go through the service worker (background.js) via messages.
+import { getToken, getLast } from "../storage.js";
+
 const $ = (id) => document.getElementById(id);
 const openSettings = (e) => { e?.preventDefault(); chrome.runtime.openOptionsPage(); };
 const SHOWN = 3;
@@ -54,7 +57,7 @@ async function init() {
   const tabId = Number(new URLSearchParams(location.search).get("tab")) ||
     (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id;
   tab = await chrome.tabs.get(tabId);
-  const { token, last } = await chrome.storage.local.get(["token", "last"]);
+  const [token, last] = await Promise.all([getToken(), getLast()]);
   const url = URL.canParse(tab.url) ? new URL(tab.url) : null;
   const isWeb = url && /^https?:$/.test(url.protocol);
   const showLast = () => {

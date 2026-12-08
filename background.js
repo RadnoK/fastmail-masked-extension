@@ -14,12 +14,24 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 // Toolbar click (or a user-assigned shortcut) opens popup.html, which asks us to do the work and shows the result.
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
-  if (msg.type !== "create") return;
-  chrome.tabs.get(msg.tabId).then((tab) => run(tab, 0, false)).then(reply, (e) => reply({ error: e.message }));
+  const work =
+    msg.type === "create" ? chrome.tabs.get(msg.tabId).then((tab) => run(tab, 0, false, msg.description)) :
+    msg.type === "fill" ? fill(msg.tabId, msg.email) : null;
+  if (!work) return;
+  work.then(reply, (e) => reply({ error: e.message }));
   return true;
 });
 
-async function createMaskedEmail(token, pageUrl) {
+async function fill(tabId, email) {
+  try {
+    const [res] = await chrome.scripting.executeScript({ target: { tabId }, args: [email, null, false], func: fillField });
+    return { filled: !!res?.result };
+  } catch (e) {
+    return { filled: false, injectError: e.message };
+  }
+}
+
+async function createMaskedEmail(token, pageUrl, description) {
   const { protocol, origin, hostname } = new URL(pageUrl);
   if (!/^https?:$/.test(protocol)) throw new Error("Open a website first. Masked emails are created for the site in the current tab.");
   const auth = { Authorization: `Bearer ${token}` };
@@ -33,7 +45,7 @@ async function createMaskedEmail(token, pageUrl) {
     headers: { ...auth, "Content-Type": "application/json" },
     body: JSON.stringify({
       using: ["urn:ietf:params:jmap:core", CAP],
-      methodCalls: [["MaskedEmail/set", { accountId, create: { m: { state: "enabled", forDomain: origin, description: hostname } } }, "0"]],
+      methodCalls: [["MaskedEmail/set", { accountId, create: { m: { state: "enabled", forDomain: origin, description: description || hostname } } }, "0"]],
     }),
   });
   if (!res.ok) throw new Error(`Fastmail API error (HTTP ${res.status}).`);
@@ -53,12 +65,16 @@ function badge(tabId, text, title) {
 }
 
 // Returns { host, email, error, needsToken, filled, injectError }.
-async function run(tab, frameId = 0, toast = false) {
+async function run(tab, frameId = 0, toast = false, description = "") {
   const r = { host: URL.canParse(tab.url) ? new URL(tab.url).hostname : "", email: null, error: null, needsToken: false, filled: false, injectError: null };
   chrome.action.setBadgeText({ tabId: tab.id, text: "" });
   const { token } = await chrome.storage.local.get("token");
   if (!token) return { ...r, needsToken: true, error: "Add your Fastmail API token to get started." };
-  try { r.email = await createMaskedEmail(token, tab.url); }
+  try {
+    r.email = await createMaskedEmail(token, tab.url, description);
+    r.description = description || r.host;
+    await chrome.storage.local.set({ last: { email: r.email, description: r.description, host: r.host, createdAt: Date.now() } });
+  }
   catch (e) { r.error = e.message; r.needsToken = !!e.tokenProblem; console.error(e); }
   if (!r.email && !toast) return r;
   try {

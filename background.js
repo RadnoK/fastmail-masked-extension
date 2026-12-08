@@ -12,7 +12,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   else if (r.injectError) badge(tab.id, "!", r.error ?? `Created ${r.email}, but couldn't fill this page: ${r.injectError}`);
 });
 
-// Toolbar click / ⌥⇧E open popup.html, which asks us to do the work and shows the result.
+// Toolbar click (or a user-assigned shortcut) opens popup.html, which asks us to do the work and shows the result.
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg.type !== "create") return;
   chrome.tabs.get(msg.tabId).then((tab) => run(tab, 0, false)).then(reply, (e) => reply({ error: e.message }));

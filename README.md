@@ -9,7 +9,7 @@
 1. Download `fastmail-masked-email.zip` from the [latest release](https://github.com/RadnoK/fastmail-masked-extension/releases/latest) and unzip it.
 2. Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and select the unzipped folder.
 3. Paste your token into the options page. It opens by itself the first time you use the extension.
-4. Focus an email field, then click the extension icon or press **⌥⇧E** / **Alt+Shift+E** (change it in `chrome://extensions/shortcuts`).
+4. Focus an email field, then click the extension icon. There is no keyboard shortcut by default; you can assign one in `chrome://extensions/shortcuts`.
 
    A popup creates a masked email for the current site, fills the field and copies the address. If something goes wrong, the popup says what happened and how to fix it.
 

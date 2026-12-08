@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { baseDomain, sameSite } from "../src/fastmail.js";
 
-// site matching: any subdomain of the same registrable domain
+// site matching: any subdomain of the same registrable domain (Public Suffix List)
 assert.equal(baseDomain("login.shop.example.co.uk"), "example.co.uk");
 assert.equal(baseDomain("app.x.ai"), "x.ai");
 assert.equal(baseDomain("127.0.0.1"), "127.0.0.1");
@@ -15,6 +15,13 @@ assert.ok(sameSite("https://accounts.example.com", "www.example.com"));
 assert.ok(sameSite("example.com", "shop.example.com"));
 assert.ok(!sameSite("https://notexample.com", "example.com"));
 assert.ok(!sameSite("https://a.co.uk", "b.co.uk"));
+// Public Suffix List cases: private suffixes, wildcard + exception rules, IDN, bare suffix
+assert.ok(!sameSite("https://alice.github.io", "bob.github.io"));
+assert.ok(sameSite("https://www.alice.github.io", "alice.github.io"));
+assert.equal(baseDomain("a.b.city.kawasaki.jp"), "city.kawasaki.jp");
+assert.equal(baseDomain("a.b.c.kawasaki.jp"), "b.c.kawasaki.jp");
+assert.equal(baseDomain(new URL("https://a.b.公司.cn").hostname), new URL("https://b.公司.cn").hostname);
+assert.equal(baseDomain("co.uk"), "co.uk");
 
 const [src, shots] = process.argv.slice(2);
 const ext = fs.mkdtempSync(path.join(os.tmpdir(), "ext-"));

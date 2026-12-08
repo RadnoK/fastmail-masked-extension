@@ -1,6 +1,8 @@
 // Fastmail Masked Email API over JMAP. The token is only ever sent to api.fastmail.com.
+import PSL from "./psl.js";
 const API = "https://api.fastmail.com/jmap";
 const CAP = "https://www.fastmail.com/dev/maskedemail";
+const rules = new Set(PSL.split("\n"));
 
 export class FastmailError extends Error {
   constructor(message, { tokenProblem = false } = {}) {
@@ -45,15 +47,21 @@ export function hostOf(forDomain) {
   return url?.hostname.toLowerCase() || null;
 }
 
-// Registrable domain: "login.shop.example.co.uk" → "example.co.uk". IPs and single labels stay as they are.
-// shortcut: guesses second-level suffixes instead of using the Public Suffix List, so sites on shared hosts
-// (e.g. *.github.io) count as one site; bundle the PSL if that matters.
+// Registrable domain per the Public Suffix List: "login.shop.example.co.uk" → "example.co.uk",
+// "alice.github.io" → "alice.github.io". IPs and bare public suffixes stay as they are.
 export function baseDomain(host) {
-  host = host.toLowerCase();
+  host = host.toLowerCase().replace(/\.$/, "");
   if (/^[\d.]+$/.test(host) || host.includes(":")) return host;
-  const parts = host.split(".");
-  const n = parts.length > 2 && /^(co|com|net|org|gov|edu|ac|or|ne|go|gob|nic)$/.test(parts.at(-2)) ? 3 : 2;
-  return parts.slice(-n).join(".");
+  const labels = host.split(".");
+  // Public suffix length (https://github.com/publicsuffix/list/wiki/Format#algorithm): an exception
+  // rule wins, otherwise the longest matching rule, otherwise the implicit "*" (one label).
+  let len = 1;
+  for (let n = 1; n <= labels.length; n++) {
+    const name = labels.slice(-n).join(".");
+    if (rules.has(`!${name}`)) { len = n - 1; break; }
+    if (rules.has(name) || (n > 1 && rules.has(`*.${labels.slice(1 - n).join(".")}`))) len = n;
+  }
+  return len >= labels.length ? host : labels.slice(-len - 1).join(".");
 }
 
 // Does this forDomain belong to the same site as hostname? Any subdomain counts (www., accounts., …).

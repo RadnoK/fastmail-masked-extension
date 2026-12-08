@@ -11,7 +11,7 @@
 3. Paste your token into the options page. It opens by itself the first time you use the extension.
 4. Focus an email field, then click the extension icon. There is no keyboard shortcut by default; you can assign one in `chrome://extensions/shortcuts`.
 
-   The popup lists the masked emails Fastmail already has for the current site (any subdomain, so `accounts.example.com` shows up on `www.example.com`), including ones 1Password created, each with Copy and Fill field buttons. Below it is a description for a new address, prefilled with the site's domain. Press **Enter** or click **Create & fill** to create a new address: it's filled into the field and copied. If something goes wrong, the popup says what happened and how to fix it.
+   The popup lists the masked emails Fastmail already has for the current site (any subdomain, so `accounts.example.com` shows up on `www.example.com`; sites like `alice.github.io` and `bob.github.io` stay separate, per the [Public Suffix List](https://publicsuffix.org/)), including ones 1Password created, each with Copy and Fill field buttons. Below it is a description for a new address, prefilled with the site's domain. Press **Enter** or click **Create & fill** to create a new address: it's filled into the field and copied. If something goes wrong, the popup says what happened and how to fix it.
 
    You can also right-click a field → **Create Fastmail masked email**. The result then appears in the corner of the page.
 
@@ -63,12 +63,20 @@ icons/                 extension icons (icon.svg is the source)
 src/
   background.js        service worker: right-click menu, popup messages, filling the page
   fastmail.js          Fastmail Masked Email API (JMAP): session, create, list for a site
+  psl.js               Public Suffix List rules (generated, used to group subdomains into one site)
   storage.js           token and last created address in chrome.storage.local
   page.js              function injected into the page to fill the field and show a toast
   popup/               toolbar popup
   options/             settings page (API token)
   ui/theme.css         colors and base styles shared by popup and settings
+scripts/update-psl.mjs regenerates src/psl.js from publicsuffix.org
 test/                  Playwright test with a stubbed Fastmail API
+```
+
+Update the Public Suffix List:
+
+```sh
+node scripts/update-psl.mjs
 ```
 
 Run the test:
@@ -87,4 +95,4 @@ The test loads the extension in Chromium with a stubbed Fastmail API and checks 
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). `src/psl.js` contains the [Public Suffix List](https://publicsuffix.org/), which is under the [MPL 2.0](https://mozilla.org/MPL/2.0/).

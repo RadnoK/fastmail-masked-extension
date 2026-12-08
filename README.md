@@ -11,7 +11,7 @@
 3. Paste your token into the options page. It opens by itself the first time you use the extension.
 4. Focus an email field, then click the extension icon. There is no keyboard shortcut by default; you can assign one in `chrome://extensions/shortcuts`.
 
-   The popup shows your last masked email (with Copy and Fill field buttons) and a description for a new one, prefilled with the site's domain. Press **Enter** or click **Create & fill** to create a new address: it's filled into the field and copied. If something goes wrong, the popup says what happened and how to fix it.
+   The popup lists the masked emails Fastmail already has for the current site, including ones 1Password created, each with Copy and Fill field buttons. Below it is a description for a new address, prefilled with the site's domain. Press **Enter** or click **Create & fill** to create a new address: it's filled into the field and copied. If something goes wrong, the popup says what happened and how to fix it.
 
    You can also right-click a field → **Create Fastmail masked email**. The result then appears in the corner of the page.
 
@@ -61,7 +61,7 @@ This is an independent open-source project. It is not affiliated with, endorsed 
 cd test && npm i && npx playwright install chromium && node extension.test.mjs ..
 ```
 
-The test loads the extension in Chromium with a stubbed Fastmail API and checks the popup (success and error states) and the right-click flow.
+The test loads the extension in Chromium with a stubbed Fastmail API and checks the popup (site lookup, creating, filling, error states) and the right-click flow.
 
 ## License
 

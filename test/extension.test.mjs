@@ -25,81 +25,104 @@ await ctx.route("https://test.example/**", (r) =>
 const page = await ctx.newPage();
 await page.goto("https://test.example/signup");
 
-// mode: "ok" | "badtoken" | "down" | "notoken". Records API calls in globalThis.calls.
-async function stub(mode) {
-  await sw.evaluate(async (mode) => {
+// mode: "ok" | "badtoken" | "down" | "notoken"; seed: masked emails Fastmail already has.
+// Records API request bodies in globalThis.calls.
+async function stub(mode, seed = []) {
+  await sw.evaluate(async ([mode, seed]) => {
     if (mode === "notoken") await chrome.storage.local.remove("token");
     else await chrome.storage.local.set({ token: "fmu1-fake" });
     globalThis.calls = [];
+    globalThis.store = seed;
     globalThis.fetch = async (url, opts = {}) => {
-      calls.push(opts.body ? JSON.parse(opts.body) : url);
       if (mode === "badtoken") return new Response("nope", { status: 401 });
       if (mode === "down") return new Response("oops", { status: 503 });
       if (url.endsWith("/session")) return Response.json({ primaryAccounts: { "https://www.fastmail.com/dev/maskedemail": "u1" } });
-      return Response.json({ methodResponses: [["MaskedEmail/set", { created: { m: { email: `abc${calls.length}@fastmail.com` } } }, "0"]] });
+      const body = JSON.parse(opts.body);
+      calls.push(body);
+      const [method, args] = body.methodCalls[0];
+      if (method === "MaskedEmail/get") return Response.json({ methodResponses: [[method, { list: store }, "0"]] });
+      const email = `new${calls.length}@fastmail.com`;
+      store.push({ email, ...args.create.m, createdAt: new Date().toISOString() });
+      return Response.json({ methodResponses: [[method, { created: { m: { email } } }, "0"]] });
     };
-  }, mode);
+  }, [mode, seed]);
 }
-const calls = () => sw.evaluate(() => globalThis.calls);
-const sentDescription = async () => (await calls()).at(-1).methodCalls[0][1].create.m.description;
+const sets = async () => (await sw.evaluate(() => globalThis.calls)).filter((c) => c.methodCalls[0][0] === "MaskedEmail/set");
+const sentDescription = async () => (await sets()).at(-1).methodCalls[0][1].create.m.description;
+const me = (email, forDomain, extra = {}) => ({ email, forDomain, description: "", state: "enabled", createdAt: "2026-01-01T00:00:00Z", ...extra });
 
-async function openPopup(mode, shot) {
-  await stub(mode);
+async function openPopup(mode, seed, shot) {
+  await stub(mode, seed);
   await page.fill("#e", "");
   await page.focus("#e");
   const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ url: "https://test.example/*" }))[0].id);
   const popup = await ctx.newPage();
-  await popup.setViewportSize({ width: 340, height: 330 });
+  await popup.setViewportSize({ width: 340, height: 600 });
   await popup.goto(`chrome-extension://${extId}/popup.html?tab=${tabId}`);
-  await popup.waitForSelector("#new:not([hidden]), #setup:not([hidden])");
-  if (shots && shot) await popup.screenshot({ path: `${shots}/popup-${shot}.png` });
+  await popup.waitForSelector("#setup:not([hidden]), #site-loading[hidden]", { state: "attached" });
+  if (shots && shot) await popup.screenshot({ path: `${shots}/popup-${shot}.png`, fullPage: true });
   return popup;
 }
-const created = (p) => p.waitForSelector("#result:not([hidden]), #error:not([hidden])");
+const settled = (p) => p.waitForSelector("#result-wrap:not([hidden]), #error:not([hidden])");
+const listed = (p, id = "site-list") => p.$$eval(`#${id} li`, (lis) => lis.map((li) => li.dataset.email));
 
-// no token: setup prompt, nothing else
-let p = await openPopup("notoken", "notoken");
+// no token: setup prompt only
+let p = await openPopup("notoken", [], "notoken");
 assert.equal(await p.isVisible("#open-settings"), true);
 assert.equal(await p.isVisible("#new"), false);
 await p.close();
 
-// first open: nothing created yet, description defaults to the host, no API call until Enter
-p = await openPopup("ok", "empty");
-assert.equal(await p.isVisible("#last"), false);
+// nothing in Fastmail for this site: says so, creates only on Enter, new address shows up in the list
+p = await openPopup("ok", [me("x@fastmail.com", "https://other.com")], "empty");
+assert.match(await p.textContent("#site-empty"), /No masked email for this site yet/);
 assert.equal(await p.inputValue("#desc"), "test.example");
-assert.deepEqual(await calls(), []);
+assert.deepEqual(await sets(), []);
 await p.press("#desc", "Enter");
-await created(p);
-if (shots) await p.screenshot({ path: `${shots}/popup-created.png` });
-assert.equal(await p.textContent("#last-email"), "abc2@fastmail.com");
-assert.match(await p.textContent("#result"), /Filled into the field/);
-assert.equal(await page.inputValue("#e"), "abc2@fastmail.com");
+await settled(p);
+if (shots) await p.screenshot({ path: `${shots}/popup-created.png`, fullPage: true });
+const [fresh] = await listed(p);
+assert.match(fresh, /^new\d+@fastmail\.com$/);
+assert.match(await p.textContent("#result"), /filled into the field/);
+assert.equal(await page.inputValue("#e"), fresh);
 assert.equal(await sentDescription(), "test.example");
 await p.close();
 
-// reopen: shows the last address without creating a new one; Fill puts it into the field
-p = await openPopup("ok", "last");
-assert.equal(await p.textContent("#last-title"), "Last created");
-assert.equal(await p.textContent("#last-email"), "abc2@fastmail.com");
-assert.equal(await p.textContent("#last-desc"), "test.example");
-assert.deepEqual(await calls(), []);
-await p.click("#fill");
-await created(p);
-assert.equal(await page.inputValue("#e"), "abc2@fastmail.com");
+// Fastmail already has addresses for this site (any creator, www. ignored); deleted and other sites are hidden
+const seed = [
+  me("old@fastmail.com", "https://www.test.example", { description: "Made by 1Password", createdAt: "2026-03-01T00:00:00Z" }),
+  me("older@fastmail.com", "test.example", { createdAt: "2025-01-01T00:00:00Z" }),
+  me("gone@fastmail.com", "https://test.example", { state: "deleted" }),
+  me("x@fastmail.com", "https://other.com"),
+];
+p = await openPopup("ok", seed, "site");
+assert.deepEqual(await listed(p), ["old@fastmail.com", "older@fastmail.com"]);
+assert.match(await p.textContent("#site-list li"), /Made by 1Password/);
+assert.equal(await p.isVisible("#last"), false);
+await p.click('#site-list li:first-child button[data-act="fill"]');
+await settled(p);
+assert.equal(await page.inputValue("#e"), "old@fastmail.com");
 
-// custom description is sent to Fastmail and shown
+// custom description is sent to Fastmail and shown first, tagged New
 await p.fill("#desc", "Newsletter signup");
 await p.click("#create");
-await p.waitForFunction(() => document.getElementById("last-title").textContent === "Just created");
+await p.waitForFunction(() => document.querySelector("#site-list li .tag"));
 assert.equal(await sentDescription(), "Newsletter signup");
-assert.equal(await p.textContent("#last-desc"), "Newsletter signup");
+assert.match(await p.textContent("#site-list li:first-child"), /Newsletter signup/);
+await p.close();
+
+// more than 3 matches: collapsed behind "Show N more"
+p = await openPopup("ok", [1, 2, 3, 4, 5].map((i) => me(`a${i}@fastmail.com`, "https://test.example")));
+assert.equal((await listed(p)).length, 3);
+assert.equal(await p.textContent("#site-more"), "Show 2 more");
+await p.click("#site-more");
+assert.equal((await listed(p)).length, 5);
 await p.close();
 
 // rejected token explains it and offers settings
-p = await openPopup("badtoken");
+p = await openPopup("badtoken", [], "badtoken");
+assert.match(await p.textContent("#site-empty"), /rejected your API token/);
 await p.press("#desc", "Enter");
-await created(p);
-if (shots) await p.screenshot({ path: `${shots}/popup-badtoken.png` });
+await settled(p);
 assert.match(await p.textContent("#error"), /rejected your API token/);
 assert.equal(await p.isVisible("#fix"), true);
 await p.close();
@@ -107,7 +130,7 @@ await p.close();
 // Fastmail outage is not blamed on the token
 p = await openPopup("down");
 await p.press("#desc", "Enter");
-await created(p);
+await settled(p);
 assert.match(await p.textContent("#error"), /HTTP 503/);
 assert.equal(await p.isVisible("#fix"), false);
 await p.close();
@@ -117,8 +140,9 @@ await stub("ok");
 await page.fill("#e", "");
 await page.focus("#e");
 await sw.evaluate(async () => { const [t] = await chrome.tabs.query({ url: "https://test.example/*" }); await run(t, 0, true); });
-assert.equal(await page.inputValue("#e"), "abc2@fastmail.com");
-assert.match(await page.textContent("[data-fme-toast]"), /abc2@fastmail\.com/);
+const toastEmail = await page.inputValue("#e");
+assert.match(toastEmail, /^new\d+@fastmail\.com$/);
+assert.match(await page.textContent("[data-fme-toast]"), new RegExp(toastEmail.replace(".", "\\.")));
 
 await ctx.close();
 console.log("PASS");

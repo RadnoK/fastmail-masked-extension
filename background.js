@@ -16,7 +16,8 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   const work =
     msg.type === "create" ? chrome.tabs.get(msg.tabId).then((tab) => run(tab, 0, false, msg.description)) :
-    msg.type === "fill" ? fill(msg.tabId, msg.email) : null;
+    msg.type === "fill" ? fill(msg.tabId, msg.email) :
+    msg.type === "lookup" ? lookup(msg.tabId) : null;
   if (!work) return;
   work.then(reply, (e) => reply({ error: e.message }));
   return true;
@@ -31,9 +32,8 @@ async function fill(tabId, email) {
   }
 }
 
-async function createMaskedEmail(token, pageUrl, description) {
-  const { protocol, origin, hostname } = new URL(pageUrl);
-  if (!/^https?:$/.test(protocol)) throw new Error("Open a website first. Masked emails are created for the site in the current tab.");
+// One Masked Email JMAP call: resolves the account, then returns [methodName, result].
+async function maskedEmailCall(token, method, args) {
   const auth = { Authorization: `Bearer ${token}` };
   const session = await fetch(`${API}/session`, { headers: auth });
   if (session.status === 401 || session.status === 403) throw Object.assign(new Error("Fastmail rejected your API token."), { tokenProblem: true });
@@ -43,19 +43,49 @@ async function createMaskedEmail(token, pageUrl, description) {
   const res = await fetch(`${API}/api/`, {
     method: "POST",
     headers: { ...auth, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      using: ["urn:ietf:params:jmap:core", CAP],
-      methodCalls: [["MaskedEmail/set", { accountId, create: { m: { state: "enabled", forDomain: origin, description: description || hostname } } }, "0"]],
-    }),
+    body: JSON.stringify({ using: ["urn:ietf:params:jmap:core", CAP], methodCalls: [[method, { accountId, ...args }, "0"]] }),
   });
   if (!res.ok) throw new Error(`Fastmail API error (HTTP ${res.status}).`);
-  const [name, result] = (await res.json()).methodResponses[0];
+  return (await res.json()).methodResponses[0];
+}
+
+function webOrigin(pageUrl) {
+  const url = new URL(pageUrl);
+  if (!/^https?:$/.test(url.protocol)) throw new Error("Open a website first. Masked emails are created for the site in the current tab.");
+  return url;
+}
+
+async function createMaskedEmail(token, pageUrl, description) {
+  const { origin, hostname } = webOrigin(pageUrl);
+  const [name, result] = await maskedEmailCall(token, "MaskedEmail/set",
+    { create: { m: { state: "enabled", forDomain: origin, description: description || hostname } } });
   const email = result.created?.m?.email;
   if (!email) {
     const why = result.notCreated?.m ?? result;
     throw new Error(`Fastmail didn't create the address: ${why.description ?? why.type ?? name}.`);
   }
   return email;
+}
+
+// Masked emails Fastmail has for this site (any creator, e.g. 1Password), newest first.
+// shortcut: matches the exact host ignoring "www."; accounts.example.com won't match example.com.
+async function listForSite(token, pageUrl) {
+  const strip = (h) => h.toLowerCase().replace(/^www\./, "");
+  const target = strip(webOrigin(pageUrl).hostname);
+  const hostOf = (d) => (URL.canParse(d) ? new URL(d) : URL.canParse(`https://${d}`) ? new URL(`https://${d}`) : null)?.hostname ?? "";
+  const [name, result] = await maskedEmailCall(token, "MaskedEmail/get",
+    { ids: null, properties: ["email", "forDomain", "description", "state", "createdAt"] });
+  if (!result.list) throw new Error(`Fastmail couldn't list masked emails: ${result.description ?? result.type ?? name}.`);
+  return result.list
+    .filter((m) => m.state !== "deleted" && m.forDomain && strip(hostOf(m.forDomain)) === target)
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+}
+
+async function lookup(tabId) {
+  const { token } = await chrome.storage.local.get("token");
+  const tab = await chrome.tabs.get(tabId);
+  try { return { list: await listForSite(token, tab.url) }; }
+  catch (e) { return { error: e.message, needsToken: !!e.tokenProblem }; }
 }
 
 function badge(tabId, text, title) {

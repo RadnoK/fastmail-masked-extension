@@ -37,6 +37,13 @@
   footer a { color:inherit; }
   kbd { font:11px system-ui, sans-serif; opacity:.8; }
   .spinner { width:14px; height:14px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .list { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  .tag { display:inline-block; margin-left:4px; padding:0 6px; border-radius:4px; background:var(--okbg); color:var(--ok); font-size:11px; font-weight:600; }
+  .meta.err { color:var(--err); }
+  button.link { flex:none; margin-top:8px; padding:0; border:0; background:none; color:var(--accent); font-weight:500; }
+  #result-wrap { padding:0 16px 14px; }
+  #result-wrap .note { margin-top:0; }
   @keyframes spin { to { transform:rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spinner { animation-duration:2.4s; } }
 </style>
@@ -53,16 +60,20 @@
   <div class="actions"><button class="primary" id="open-settings">Open settings</button></div>
 </section>
 
-<section id="last" hidden aria-live="polite">
-  <h2 id="last-title">Last created</h2>
-  <div class="email" id="last-email"></div>
-  <div class="meta"><b id="last-desc"></b> · <span id="last-when"></span></div>
-  <div class="note" id="result" hidden></div>
-  <div class="actions">
-    <button id="copy">Copy</button>
-    <button id="fill">Fill field</button>
-  </div>
+<section id="site" hidden aria-live="polite">
+  <h2>In Fastmail for <span id="site-host"></span></h2>
+  <div class="meta row" id="site-loading"><span class="spinner" aria-hidden="true"></span> Checking Fastmail…</div>
+  <div class="meta" id="site-empty" hidden></div>
+  <ul class="list" id="site-list"></ul>
+  <button class="link" id="site-more" hidden></button>
 </section>
+
+<section id="last" hidden>
+  <h2>Last created</h2>
+  <ul class="list" id="last-list"></ul>
+</section>
+
+<div id="result-wrap" hidden><div class="note" id="result"></div></div>
 
 <section id="new" hidden>
   <form id="form">

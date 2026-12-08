@@ -50,7 +50,3 @@ To use it on iOS, tap Share → Masked Email in Safari, then paste the address i
 > Your token is stored inside the shortcut. Don't share or export the shortcut.
 
 After you sign up, save the login in 1Password as usual. The masked email already exists in Fastmail and is linked to the site's domain.
-
-## License
-
-MIT

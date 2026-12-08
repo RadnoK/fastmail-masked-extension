@@ -14,7 +14,7 @@
    - focus a field and press **⌥⇧E** / **Alt+Shift+E** (change it in `chrome://extensions/shortcuts`)
    - click the extension icon
 
-   The extension fills the focused field and copies the address to your clipboard. If no field is focused, it shows the address in a dialog.
+   The extension fills the focused field, copies the address to your clipboard and shows a confirmation in the corner of the page. While it works, the icon shows `…`; if something fails, it shows `!` (hover for details).
 
 The token is stored in `chrome.storage.local` only. It is never written to a file.
 
@@ -51,6 +51,14 @@ To use it on iOS, tap Share → Masked Email in Safari, then paste the address i
 > Your token is stored inside the shortcut. Don't share or export the shortcut.
 
 After you sign up, save the login in 1Password as usual. The masked email already exists in Fastmail and is linked to the site's domain.
+
+## Development
+
+```sh
+cd test && npm i && npx playwright install chromium && node extension.test.mjs ..
+```
+
+The test loads the extension in Chromium with a stubbed Fastmail API and checks the fill and error paths.
 
 ## License
 

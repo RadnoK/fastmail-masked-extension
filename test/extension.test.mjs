@@ -5,6 +5,16 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { baseDomain, sameSite } from "../src/fastmail.js";
+
+// site matching: any subdomain of the same registrable domain
+assert.equal(baseDomain("login.shop.example.co.uk"), "example.co.uk");
+assert.equal(baseDomain("app.x.ai"), "x.ai");
+assert.equal(baseDomain("127.0.0.1"), "127.0.0.1");
+assert.ok(sameSite("https://accounts.example.com", "www.example.com"));
+assert.ok(sameSite("example.com", "shop.example.com"));
+assert.ok(!sameSite("https://notexample.com", "example.com"));
+assert.ok(!sameSite("https://a.co.uk", "b.co.uk"));
 
 const [src, shots] = process.argv.slice(2);
 const ext = fs.mkdtempSync(path.join(os.tmpdir(), "ext-"));
@@ -87,16 +97,20 @@ assert.equal(await page.inputValue("#e"), fresh);
 assert.equal(await sentDescription(), "test.example");
 await p.close();
 
-// Fastmail already has addresses for this site (any creator, www. ignored); deleted and other sites are hidden
+// Fastmail already has addresses for this site (any creator, any subdomain); deleted and other sites are hidden
 const seed = [
   me("old@fastmail.com", "https://www.test.example", { description: "Made by 1Password", createdAt: "2026-03-01T00:00:00Z" }),
   me("older@fastmail.com", "test.example", { createdAt: "2025-01-01T00:00:00Z" }),
   me("gone@fastmail.com", "https://test.example", { state: "deleted" }),
   me("x@fastmail.com", "https://other.com"),
+  me("sub@fastmail.com", "https://accounts.test.example", { createdAt: "2024-01-01T00:00:00Z" }),
+  me("y@fastmail.com", "https://nottest.example"),
 ];
 p = await openPopup("ok", seed, "site");
-assert.deepEqual(await listed(p), ["old@fastmail.com", "older@fastmail.com"]);
+assert.deepEqual(await listed(p), ["old@fastmail.com", "older@fastmail.com", "sub@fastmail.com"]);
 assert.match(await p.textContent("#site-list li"), /Made by 1Password/);
+assert.doesNotMatch(await p.textContent("#site-list li"), /test\.example/); // same host: not repeated
+assert.match(await p.textContent('#site-list li[data-email="sub@fastmail.com"]'), /accounts\.test\.example/);
 assert.equal(await p.isVisible("#last"), false);
 await p.click('#site-list li:first-child button[data-act="fill"]');
 await settled(p);

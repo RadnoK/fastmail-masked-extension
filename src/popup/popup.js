@@ -18,7 +18,7 @@ function ago(ts) {
   return "just now";
 }
 
-// item: { email, description, createdAt (ms), state?, tag? }
+// item: { email, description, createdAt (ms), state?, tag?, host? (shown when it differs from the tab) }
 function renderItem(item) {
   const li = document.createElement("li");
   li.dataset.email = item.email;
@@ -26,7 +26,9 @@ function renderItem(item) {
     <div class="actions"><button data-act="copy">Copy</button><button data-act="fill">Fill field</button></div>`;
   li.querySelector(".email").textContent = item.email;
   li.querySelector("b").textContent = item.description || "No description";
-  const extra = [ago(item.createdAt), item.state && item.state !== "enabled" && item.state].filter(Boolean);
+  const www = (h) => h?.replace(/^www\./, "");
+  const otherHost = item.host && www(item.host) !== www(tab?.url && new URL(tab.url).hostname) && item.host;
+  const extra = [otherHost, ago(item.createdAt), item.state && item.state !== "enabled" && item.state].filter(Boolean);
   li.querySelector(".when").textContent = extra.length ? ` · ${extra.join(" · ")}` : "";
   if (item.tag) {
     const t = document.createElement("span");

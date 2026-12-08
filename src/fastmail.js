@@ -39,12 +39,27 @@ export function siteOf(pageUrl) {
   return url;
 }
 
-// Does a masked email's forDomain ("https://www.x.com", "x.com", …) belong to this host?
-// shortcut: exact host ignoring "www."; accounts.example.com won't match example.com.
-export function sameSite(forDomain, hostname) {
-  const strip = (h) => h.toLowerCase().replace(/^www\./, "");
+// Host of a masked email's forDomain ("https://www.x.com", "x.com", …), or null.
+export function hostOf(forDomain) {
   const url = URL.canParse(forDomain) ? new URL(forDomain) : URL.canParse(`https://${forDomain}`) ? new URL(`https://${forDomain}`) : null;
-  return !!url && strip(url.hostname) === strip(hostname);
+  return url?.hostname.toLowerCase() || null;
+}
+
+// Registrable domain: "login.shop.example.co.uk" → "example.co.uk". IPs and single labels stay as they are.
+// shortcut: guesses second-level suffixes instead of using the Public Suffix List, so sites on shared hosts
+// (e.g. *.github.io) count as one site; bundle the PSL if that matters.
+export function baseDomain(host) {
+  host = host.toLowerCase();
+  if (/^[\d.]+$/.test(host) || host.includes(":")) return host;
+  const parts = host.split(".");
+  const n = parts.length > 2 && /^(co|com|net|org|gov|edu|ac|or|ne|go|gob|nic)$/.test(parts.at(-2)) ? 3 : 2;
+  return parts.slice(-n).join(".");
+}
+
+// Does this forDomain belong to the same site as hostname? Any subdomain counts (www., accounts., …).
+export function sameSite(forDomain, hostname) {
+  const host = hostOf(forDomain);
+  return !!host && baseDomain(host) === baseDomain(hostname);
 }
 
 export async function createMaskedEmail(token, pageUrl, description) {
@@ -67,5 +82,6 @@ export async function listForSite(token, pageUrl) {
   if (!result.list) throw new FastmailError(`Fastmail couldn't list masked emails: ${result.description ?? result.type ?? name}.`);
   return result.list
     .filter((m) => m.state !== "deleted" && m.forDomain && sameSite(m.forDomain, hostname))
+    .map((m) => ({ ...m, host: hostOf(m.forDomain) }))
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 }

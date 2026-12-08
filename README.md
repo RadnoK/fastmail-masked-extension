@@ -15,7 +15,7 @@
 
    You can also right-click a field → **Create Fastmail masked email**. The result then appears in the corner of the page.
 
-The token is stored in `chrome.storage.local` only. It is never written to a file.
+The token is stored in `chrome.storage.local` only and is sent only to `api.fastmail.com`. It is never written to a file.
 
 ## iOS + Safari on macOS: Apple Shortcut
 
@@ -50,6 +50,10 @@ To use it on iOS, tap Share → Masked Email in Safari, then paste the address i
 > Your token is stored inside the shortcut. Don't share or export the shortcut.
 
 After you sign up, save the login in 1Password as usual. The masked email already exists in Fastmail and is linked to the site's domain.
+
+## Disclaimer
+
+This is an independent open-source project. It is not affiliated with, endorsed by or sponsored by Fastmail or 1Password.
 
 ## Development
 

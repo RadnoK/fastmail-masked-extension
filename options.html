@@ -22,6 +22,8 @@
   .ok { color:var(--ok); } .err { color:var(--err); }
   ol { margin:20px 0 0; padding-left:20px; color:var(--muted); font-size:14px; }
   a { color:var(--accent); }
+  footer { margin-top:20px; padding-top:16px; border-top:1px solid var(--border); color:var(--muted); font-size:13px; }
+  footer p { margin:0 0 8px; }
 </style>
 </head>
 <body>
@@ -41,6 +43,10 @@
     <li>Create a token with only the <b>Masked Email</b> scope and paste it above.</li>
     <li>On any site, focus an email field and click the extension icon or right-click → <i>Create Fastmail masked email</i>.</li>
   </ol>
+  <footer>
+    <p>Your token is stored only in this browser and is sent only to <code>api.fastmail.com</code>. Nothing goes anywhere else. <a href="https://github.com/RadnoK/fastmail-masked-extension" target="_blank" rel="noopener">Check the source code on GitHub</a>.</p>
+    <p>This is an independent open-source project, not affiliated with or endorsed by <a href="https://www.fastmail.com" target="_blank" rel="noopener">Fastmail</a>.</p>
+  </footer>
 </main>
 <script src="options.js"></script>
 </body>

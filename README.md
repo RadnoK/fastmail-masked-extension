@@ -6,9 +6,10 @@
 
 ## Chrome / Arc / Brave / Edge (desktop)
 
-1. Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and select this folder.
-2. Paste your token into the options page. It opens by itself the first time you use the extension.
-3. Create a masked email for the current tab's domain in any of these ways:
+1. Download `fastmail-masked-email.zip` from the [latest release](https://github.com/RadnoK/fastmail-masked-extension/releases/latest) and unzip it.
+2. Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and select the unzipped folder.
+3. Paste your token into the options page. It opens by itself the first time you use the extension.
+4. Create a masked email for the current tab's domain in any of these ways:
    - right-click a field → **Create Fastmail masked email**
    - focus a field and press **⌥⇧E** / **Alt+Shift+E** (change it in `chrome://extensions/shortcuts`)
    - click the extension icon
@@ -50,3 +51,7 @@ To use it on iOS, tap Share → Masked Email in Safari, then paste the address i
 > Your token is stored inside the shortcut. Don't share or export the shortcut.
 
 After you sign up, save the login in 1Password as usual. The masked email already exists in Fastmail and is linked to the site's domain.
+
+## License
+
+[MIT](LICENSE)

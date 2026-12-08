@@ -1,17 +1,42 @@
 {
   "manifest_version": 3,
   "name": "Fastmail Masked Email",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Create a Fastmail masked email for the current site and fill the focused field.",
-  "permissions": ["contextMenus", "storage", "scripting", "activeTab"],
-  "host_permissions": ["https://api.fastmail.com/*"],
-  "background": { "service_worker": "background.js" },
+  "permissions": [
+    "contextMenus",
+    "storage",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://api.fastmail.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "options_page": "options.html",
-  "action": { "default_title": "Create masked email" },
+  "action": {
+    "default_title": "Create masked email",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
   "commands": {
     "create-masked-email": {
-      "suggested_key": { "default": "Alt+Shift+E", "mac": "Alt+Shift+E" },
+      "suggested_key": {
+        "default": "Alt+Shift+E",
+        "mac": "Alt+Shift+E"
+      },
       "description": "Create masked email and fill focused field"
     }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   }
 }

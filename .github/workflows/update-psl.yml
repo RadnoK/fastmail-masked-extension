@@ -1,0 +1,24 @@
+# Weekly refresh of src/psl.js from publicsuffix.org; commits only when the list changed.
+name: Update Public Suffix List
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/update-psl.mjs
+      - name: Commit if changed
+        run: |
+          git diff --quiet src/psl.js && { echo "No changes"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Public Suffix List" src/psl.js
+          git push

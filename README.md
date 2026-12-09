@@ -73,7 +73,7 @@ scripts/update-psl.mjs regenerates src/psl.js from publicsuffix.org
 test/                  Playwright test with a stubbed Fastmail API
 ```
 
-Update the Public Suffix List:
+The Public Suffix List is refreshed every Monday by a GitHub Action (`.github/workflows/update-psl.yml`), which commits `src/psl.js` when the list changed. To update it by hand:
 
 ```sh
 node scripts/update-psl.mjs

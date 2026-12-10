@@ -73,7 +73,7 @@ scripts/update-psl.mjs regenerates src/psl.js from publicsuffix.org
 test/                  Playwright test with a stubbed Fastmail API
 ```
 
-The Public Suffix List is refreshed every Monday by a GitHub Action (`.github/workflows/update-psl.yml`), which commits `src/psl.js` when the list changed. To update it by hand:
+The Public Suffix List is refreshed every Monday by a GitHub Action (`.github/workflows/update-psl.yml`). When the list changed, it commits `src/psl.js`, bumps the patch version and publishes a release. To update it by hand:
 
 ```sh
 node scripts/update-psl.mjs
@@ -85,7 +85,7 @@ Run the test:
 cd test && npm i && npx playwright install chromium && node extension.test.mjs ..
 ```
 
-Build the release zip:
+To release, bump `version` in `manifest.json` and push to `main`. The Release workflow (`.github/workflows/release.yml`) builds the zip and publishes a GitHub release with the commits since the previous one. To build the zip yourself:
 
 ```sh
 zip -r fastmail-masked-email.zip manifest.json icons src

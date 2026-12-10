@@ -1,0 +1,30 @@
+# Publishes a GitHub release with the extension zip whenever manifest.json has a version that isn't released yet.
+# Also called by update-psl.yml, since its bot push doesn't trigger workflows on its own.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json]
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Release the manifest version if it's new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(jq -r .version manifest.json)"
+          if gh release view "$v" >/dev/null 2>&1; then echo "$v is already released"; exit 0; fi
+          prev=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          git log --format='- %s' ${prev:+$prev..}HEAD > notes.md
+          zip -r fastmail-masked-email.zip manifest.json icons src
+          gh release create "$v" fastmail-masked-email.zip --title "$v" --notes-file notes.md --target "$(git rev-parse HEAD)"

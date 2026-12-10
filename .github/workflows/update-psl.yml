@@ -1,4 +1,4 @@
-# Weekly refresh of src/psl.js from publicsuffix.org; commits only when the list changed.
+# Weekly refresh of src/psl.js from publicsuffix.org. When the list changed: bump the patch version, commit, release.
 name: Update Public Suffix List
 on:
   schedule:
@@ -9,6 +9,8 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,9 +18,18 @@ jobs:
           node-version: 22
       - run: node scripts/update-psl.mjs
       - name: Commit if changed
+        id: commit
         run: |
           git diff --quiet src/psl.js && { echo "No changes"; exit 0; }
+          node -e 'const fs = require("fs"), s = fs.readFileSync("manifest.json", "utf8");
+            fs.writeFileSync("manifest.json", s.replace(/"version": "(\d+)\.(\d+)\.(\d+)"/, (_, a, b, c) => `"version": "${a}.${b}.${+c + 1}"`))'
+          git diff --quiet manifest.json && { echo "Couldn't bump the version"; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update Public Suffix List" src/psl.js
+          git commit -m "Update Public Suffix List" src/psl.js manifest.json
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+  release:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    uses: ./.github/workflows/release.yml

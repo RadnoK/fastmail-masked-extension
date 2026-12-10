@@ -91,7 +91,7 @@ To release, bump `version` in `manifest.json` and push to `main`. The Release wo
 zip -r fastmail-masked-email.zip manifest.json icons src
 ```
 
-The Test workflow (`.github/workflows/test.yml`) runs it on every pull request. The test loads the extension in Chromium with a stubbed Fastmail API and checks the popup (site lookup, creating, filling, error states) and the right-click flow.
+The Test workflow (`.github/workflows/test.yml`) runs it on every pull request and before every release; a failing test stops the release. The test loads the extension in Chromium with a stubbed Fastmail API and checks the popup (site lookup, creating, filling, error states) and the right-click flow.
 
 ## License
 

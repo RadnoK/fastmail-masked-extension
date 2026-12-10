@@ -1,4 +1,4 @@
-# Publishes a GitHub release with the extension zip whenever manifest.json has a version that isn't released yet.
+# Runs the tests, then publishes a GitHub release with the extension zip whenever manifest.json has a version that isn't released yet.
 # Also called by update-psl.yml, since its bot push doesn't trigger workflows on its own.
 name: Release
 on:
@@ -11,7 +11,12 @@ permissions:
   contents: write
 concurrency: release
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: main
   release:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

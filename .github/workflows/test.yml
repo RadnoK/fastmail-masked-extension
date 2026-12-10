@@ -1,8 +1,13 @@
-# Runs the Playwright extension test on every pull request.
+# Runs the Playwright extension test on every pull request, and before each release (called by release.yml).
 name: Test
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test (release.yml passes main, so a bot commit made earlier in the run is included)
+        type: string
 permissions:
   contents: read
 jobs:
@@ -14,6 +19,8 @@ jobs:
         working-directory: test
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

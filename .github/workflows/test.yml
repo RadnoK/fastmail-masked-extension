@@ -1,0 +1,22 @@
+# Runs the Playwright extension test on every pull request.
+name: Test
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    # Playwright 1.55 has no Chromium build for ubuntu-latest (26.04); move on when bumping Playwright.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node extension.test.mjs ..
